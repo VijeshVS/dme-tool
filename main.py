@@ -16,7 +16,7 @@ pv.global_theme.auto_close = False
 class FEAShaftGUI(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Shaft FEA Simulator")
+        self.title("ShaftScope — Shaft FEA Simulator")
         # Increased height and width to accommodate graphs better
         self.geometry("1200x900") # Increased size for better graph visibility
 
@@ -282,7 +282,7 @@ class FEAShaftGUI(tk.Tk):
             return
         disp_mag = np.linalg.norm(self.displacement_final, axis=1)
         with open(path, "w") as f:
-            f.write("# Shaft FEA results\n")
+            f.write("# ShaftScope FEA results\n")
             if self.last_results:
                 r = self.last_results
                 f.write(f"# material,{r['material_name']}\n")
@@ -536,7 +536,7 @@ class FEAShaftGUI(tk.Tk):
             self.plotter = None
             self.mesh_actor = None
         
-        self.plotter = pv.Plotter(off_screen=False, title="Shaft FEA Animation")
+        self.plotter = pv.Plotter(off_screen=False, title="ShaftScope Animation")
         # Set a callback for when the PyVista window is closed
         self.plotter._exit_callback = self._on_pyvista_close # Custom callback
         

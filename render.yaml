@@ -1,0 +1,14 @@
+# Render Blueprint for the ShaftScope backend (Docker, includes Gmsh).
+# Create via Dashboard -> New -> Blueprint, or: render blueprint create (CLI).
+services:
+  - type: web
+    name: shaftscope-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      # Comma-separated extra CORS origins if you use a custom frontend domain
+      # (Vercel *.vercel.app domains are already allowed by regex in app.py).
+      - key: CORS_ORIGINS
+        value: ""

@@ -36,7 +36,7 @@ const LOAD_DEFS = [
   { key: 'torsion', label: 'Torsion', unit: 'Nm', min: -3000, max: 3000, step: 10, hint: 'Twisting torque' },
 ]
 
-export default function ControlPanel({ params, setParams, materials, activePreset, onPreset, disabled }) {
+export default function ControlPanel({ params, setParams, materials, activePreset, onPreset, disabled, showPresets = true }) {
   const set = (patch) => setParams((p) => ({ ...p, ...patch }))
   const setLoad = (key, patch) =>
     setParams((p) => ({ ...p, loads: { ...p.loads, [key]: { ...p.loads[key], ...patch } } }))
@@ -54,6 +54,7 @@ export default function ControlPanel({ params, setParams, materials, activePrese
   return (
     <div className="space-y-6">
       {/* Presets */}
+      {showPresets ? (
       <section>
         <SectionTitle>Ready-made scenarios</SectionTitle>
         <div className="grid grid-cols-2 gap-2">
@@ -76,6 +77,7 @@ export default function ControlPanel({ params, setParams, materials, activePrese
           ))}
         </div>
       </section>
+      ) : null}
 
       {/* Geometry */}
       <section>

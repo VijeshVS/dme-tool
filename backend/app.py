@@ -1,4 +1,4 @@
-"""FastAPI backend for the Shaft FEA web app.
+"""FastAPI backend for the ShaftScope web app.
 
 Wraps the existing solver (Gmsh meshing + sparse tet4 FEA) behind:
   GET  /api/health      -> {status, gmsh}
@@ -7,6 +7,7 @@ Wraps the existing solver (Gmsh meshing + sparse tet4 FEA) behind:
 
 Run from the project root:  uvicorn backend.app:app --port 8000
 """
+import os
 import shutil
 import threading
 
@@ -20,9 +21,14 @@ from solver.fea_solver import solve_fea
 from solver.material import MATERIALS
 from solver.results import build_results_payload
 
-app = FastAPI(title="Shaft FEA API")
+app = FastAPI(title="ShaftScope API")
+# Local dev + deployed frontend (Vercel projects match the regex; a custom
+# domain can be added via the CORS_ORIGINS env var, comma-separated).
+_extra_origins = [o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()]
 app.add_middleware(
-    CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", *_extra_origins],
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_methods=["*"], allow_headers=["*"],
 )
 

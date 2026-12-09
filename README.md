@@ -1,4 +1,4 @@
-# ShaftFEA Studio
+# ShaftScope
 
 Interactive 3D finite-element analysis of a solid circular shaft
 (cantilever: base fixed, loads at the free end) — now with a web UI:
@@ -6,11 +6,19 @@ React + Tailwind frontend, FastAPI backend, the original Gmsh + sparse
 tet4 solver underneath.
 
 ```
-frontend/                React + Vite + Tailwind app
-  src/App.jsx            dashboard layout, KPI cards, run flow
+frontend/                React + Vite + Tailwind app (react-router)
+  src/App.jsx            shell: header nav (Home | Analyze Load | Applications) + routes
+  src/pages/             LandingPage (/ — problem statement, existing systems,
+                         objectives, methodology, result, with a live 3D demo),
+                         StudioPage (/analyze-load), ApplicationsGallery,
+                         ApplicationDetail (per-machine scenes + insights)
   src/components/        ControlPanel (presets/sliders/loads), ShaftViewer3D
                          (Three.js deformed mesh, stress colours, animation),
+                         ApplicationScene (machine context props per app),
                          Charts (stress/displacement profiles, histogram)
+  src/applications.js    Drivetrain / Pump / Gearbox / Cantilever scenarios:
+                         preset loads + failure-mode insight text
+  src/hooks/             useSimulation (shared params/run/materials state)
   src/presets.js         ready-made scenarios + material fallback data
 backend/app.py           FastAPI: GET /api/health, GET /api/materials,
                          POST /api/simulate (mesh + profiles + histogram JSON)
@@ -52,6 +60,43 @@ material and loads yourself), hit **Run Simulation**. You get KPI cards
 yield), an interactive 3D deformed shaft coloured by stress (animate the
 load, exaggerate deflection, orbit/zoom), and stress/displacement/distribution
 charts.
+
+The **Applications** tab (`/applications`) adds guided, machine-context
+scenarios — Drivetrain, Motor & Pump, Industrial Gearbox, Cantilever/Trailer
+Axle (`/applications/:id`). Each auto-runs its signature load case, shows the
+shaft inside a stylized machine (gearbox+wheel, motor+coupling+impeller,
+meshing gears+bearings, mounting plate+pulley+belt), and explains where
+stress peaks, what fails first, and a design tip. Context scenes are
+schematic: the solver shaft is cantilever-fixed while real shafts sit in
+bearings at both ends — read patterns and safety verdicts, not
+certification-grade numbers.
+
+## Deployment (Vercel frontend + Render backend)
+
+**Backend → Render** (Docker image includes the Gmsh binary):
+`render.yaml` is a Render Blueprint — Dashboard → New → Blueprint → pick this
+repo, or `render blueprint create`. Service gets a URL like
+`https://shaftscope-api.onrender.com` with `GET /api/health` as health check.
+(Free instances sleep when idle — first request after idle can take ~30–60 s.)
+
+**Frontend → Vercel**: import the repo with **Root Directory = `frontend`**,
+and set the build-time env var pointing at the backend:
+
+```
+VITE_API_BASE_URL=https://shaftscope-api.onrender.com
+```
+
+`frontend/vercel.json` adds the SPA rewrite so `/analyze-load` and
+`/applications/:id` work on refresh. Backend CORS already allows
+`*.vercel.app` origins (plus `localhost:5173` for dev); for a custom domain
+set `CORS_ORIGINS=https://your-domain` on the Render service.
+
+Or via CLIs from the repo root:
+
+```bash
+cd frontend && vercel deploy --prod          # frontend (set VITE_API_BASE_URL in Vercel env first)
+render blueprint create                      # backend, from repo root
+```
 
 ### Legacy desktop GUI
 
