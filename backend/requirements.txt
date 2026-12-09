@@ -1,0 +1,6 @@
+numpy>=1.24
+scipy>=1.10
+meshio>=5.3
+fastapi>=0.110
+uvicorn>=0.29
+# Also required: the `gmsh` binary on PATH (brew install gmsh / apt install gmsh)

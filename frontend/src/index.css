@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-ink: #0a0e13;
+  --color-panel: #10151d;
+  --color-panel2: #161e29;
+  --color-line: #232d3b;
+  --color-accent: #f5a524;
+  --color-accent-dim: #8a5d14;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background-color: #0a0e13;
+  color: #e2e8f0;
+  font-family: var(--font-sans);
+}
+
+/* Slim dark scrollbars */
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: #2b3646; border-radius: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+/* Range sliders */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: #2b3646;
+  outline: none;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #f5a524;
+  border: 2px solid #0a0e13;
+  box-shadow: 0 0 0 1px #f5a524;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #f5a524;
+  border: 2px solid #0a0e13;
+  box-shadow: 0 0 0 1px #f5a524;
+}
+input[type="range"]:disabled::-webkit-slider-thumb { background: #64748b; box-shadow: none; }
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }

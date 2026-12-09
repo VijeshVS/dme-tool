@@ -1,0 +1,10 @@
+numpy>=1.24
+scipy>=1.10
+meshio>=5.3
+pyvista>=0.40
+matplotlib>=3.7
+fastapi>=0.110
+uvicorn>=0.29
+# ALSO required as a system binary (not pip-installable in this form):
+#   gmsh        macOS: brew install gmsh | Debian/Ubuntu: sudo apt install gmsh
+# The mesher shells out to the `gmsh` executable on PATH.
