@@ -1,5 +1,5 @@
 # ShaftScope backend image. Build context is the REPO ROOT:
-#   docker build -f backend/Dockerfile -t shaftscope-api .
+#   docker build -t shaftscope-api .
 FROM python:3.11-slim
 
 # Gmsh binary (the solver shells out to it) from Debian repos

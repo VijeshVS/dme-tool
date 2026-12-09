@@ -75,7 +75,7 @@ certification-grade numbers.
 
 **Backend → Render** (Docker image includes the Gmsh binary):
 `render.yaml` is a Render Blueprint — Dashboard → New → Blueprint → pick this
-repo, or `render blueprint create`. Service gets a URL like
+repo, or create it with the Render CLI (see below). Service gets a URL like
 `https://shaftscope-api.onrender.com` with `GET /api/health` as health check.
 (Free instances sleep when idle — first request after idle can take ~30–60 s.)
 
@@ -94,8 +94,13 @@ set `CORS_ORIGINS=https://your-domain` on the Render service.
 Or via CLIs from the repo root:
 
 ```bash
-cd frontend && vercel deploy --prod          # frontend (set VITE_API_BASE_URL in Vercel env first)
-render blueprint create                      # backend, from repo root
+# backend (Docker runtime; the repo-root Dockerfile is picked up automatically)
+render services create --name shaftscope-api --type web_service \
+  --repo https://github.com/VijeshVS/dme-tool --branch main \
+  --runtime docker --plan free --health-check-path /api/health
+
+# frontend (set VITE_API_BASE_URL to the Render URL in Vercel env first)
+cd frontend && vercel deploy --prod
 ```
 
 ### Legacy desktop GUI
