@@ -284,7 +284,13 @@ export default function ApplicationScene({ mesh, length, radius, scene, twist = 
       const r = Math.hypot(bx, by)
       if (twistRef.current && r > 1e-9) {
         const tx = -by / r, ty = bx / r
-        const tang = dx * tx + dy * ty
+        // Only the displacement RELATIVE to the section axis is torsion.
+        // Bending/axial displacement is (near-)uniform across a section, so
+        // using total displacement here makes the twist angle vary around
+        // the circumference and flings nodes off the shaft under combined
+        // loads. g.axis holds the section-mean displacement per corner.
+        const relx = dx - g.axis[i * 2], rely = dy - g.axis[i * 2 + 1]
+        const tang = relx * tx + rely * ty
         const theta = (tang * exagg * loadT) / r
         const cos = Math.cos(theta), sin = Math.sin(theta)
         pos.array[i * 3] = bx * cos - by * sin + (dx - tang * tx) * exagg * loadT
@@ -352,6 +358,31 @@ export default function ApplicationScene({ mesh, length, radius, scene, twist = 
       renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix()
     }
     resize()
+
+    // Frame the whole machine (attachments extend past the shaft ends) plus
+    // the exaggerated-deformation travel at 100% load / 1x slider
+    // (maxDisp * autoExagg = 0.22L), so shaft + machine parts stay in the
+    // panel for the whole animation instead of drifting out as load rises.
+    const bb = new THREE.Box3().setFromObject(group)
+    if (!bb.isEmpty()) {
+      const travel = 0.22 * L
+      bb.expandByVector(new THREE.Vector3(travel, travel, travel))
+      const centre = bb.getCenter(new THREE.Vector3())
+      const dir = camera.position.clone().sub(centre).normalize()
+      const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize()
+      const up = new THREE.Vector3().crossVectors(right, dir)
+      const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)
+      const tanH = tanV * camera.aspect
+      let dist = 0
+      for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) {
+        const off = new THREE.Vector3(x, y, z).sub(centre)
+        dist = Math.max(dist, off.dot(dir) + Math.max(Math.abs(off.dot(right)) / tanH, Math.abs(off.dot(up)) / tanV))
+      }
+      controls.target.copy(centre)
+      camera.position.copy(centre).addScaledVector(dir, dist * 1.06)
+      camera.lookAt(centre)
+    }
+
     const ro = new ResizeObserver(resize); ro.observe(mount)
     let raf
     const loop = () => { raf = requestAnimationFrame(loop); controls.autoRotate = autoRotateRef.current; controls.update(); renderer.render(scene3, camera) }
@@ -382,13 +413,28 @@ export default function ApplicationScene({ mesh, length, radius, scene, twist = 
     const sortedIdx = points.map((_, i) => i).sort((a, b) => nodeBase[a * 3 + 2] - nodeBase[b * 3 + 2])
     const zs = sortedIdx.map((i) => nodeBase[i * 3 + 2])
 
+    // Section-axis displacement per node: mean displacement of the z-sorted
+    // neighbour window (same window sectionPoint uses). Bending/axial load
+    // moves the whole section by roughly this much; torsion moves nodes
+    // relative to it. Used by the twist branch of applyDeformation.
+    const nodeAxis = new Float32Array(points.length * 2)
+    sortedIdx.forEach((vi, rank) => {
+      let ax = 0, ay = 0, cnt = 0
+      for (let j = Math.max(0, rank - 10); j <= Math.min(sortedIdx.length - 1, rank + 10); j++) {
+        const wj = sortedIdx[j]; ax += nodeDisp[wj * 3]; ay += nodeDisp[wj * 3 + 1]; cnt++
+      }
+      nodeAxis[vi * 2] = ax / cnt; nodeAxis[vi * 2 + 1] = ay / cnt
+    })
+
     const n = triangles.length * 3
     const base = new Float32Array(n * 3), disp = new Float32Array(n * 3), stress = new Float32Array(n)
+    const axis = new Float32Array(n * 2)
     let k = 0
     for (const tri of triangles) {
       for (const vi of tri) {
         base[k * 3] = nodeBase[vi * 3]; base[k * 3 + 1] = nodeBase[vi * 3 + 1]; base[k * 3 + 2] = nodeBase[vi * 3 + 2]
         disp[k * 3] = nodeDisp[vi * 3]; disp[k * 3 + 1] = nodeDisp[vi * 3 + 1]; disp[k * 3 + 2] = nodeDisp[vi * 3 + 2]
+        axis[k * 2] = nodeAxis[vi * 2]; axis[k * 2 + 1] = nodeAxis[vi * 2 + 1]
         stress[k] = vm[vi]; k++
       }
     }
@@ -402,7 +448,7 @@ export default function ApplicationScene({ mesh, length, radius, scene, twist = 
     const meshObj = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.15, side: THREE.DoubleSide }))
     three.group.add(meshObj)
     geomRef.current = {
-      mesh: meshObj, base, disp, stress,
+      mesh: meshObj, base, disp, stress, axis,
       sectionData: { base: nodeBase, disp: nodeDisp, zs, sortedIdx },
     }
     applyDeformation(tRef.current, exaggRef.current)

@@ -141,9 +141,23 @@ export default function ShaftViewer3D({ mesh, length, twist = false }) {
     points.forEach((p) => { center[0] += p[0]; center[1] += p[1]; center[2] += p[2] })
     center[0] /= points.length; center[1] /= points.length; center[2] /= points.length
 
+    // Section-axis displacement per node: mean displacement of the
+    // z-sorted neighbour window. Bending/axial load moves the whole
+    // section by roughly this much; torsion moves nodes relative to it.
+    const sortedIdx = points.map((_, i) => i).sort((a, b) => points[a][2] - points[b][2])
+    const nodeAxis = new Float32Array(points.length * 2)
+    sortedIdx.forEach((vi, rank) => {
+      let ax = 0, ay = 0, cnt = 0
+      for (let j = Math.max(0, rank - 10); j <= Math.min(sortedIdx.length - 1, rank + 10); j++) {
+        const wj = sortedIdx[j]; ax += displacement[wj][0]; ay += displacement[wj][1]; cnt++
+      }
+      nodeAxis[vi * 2] = ax / cnt; nodeAxis[vi * 2 + 1] = ay / cnt
+    })
+
     const n = triangles.length * 3
     const base = new Float32Array(n * 3)
     const disp = new Float32Array(n * 3)
+    const axis = new Float32Array(n * 2)
     const stress = new Float32Array(n)
     let k = 0
     for (const tri of triangles) {
@@ -154,6 +168,8 @@ export default function ShaftViewer3D({ mesh, length, twist = false }) {
         disp[k * 3] = displacement[vi][0]
         disp[k * 3 + 1] = displacement[vi][1]
         disp[k * 3 + 2] = displacement[vi][2]
+        axis[k * 2] = nodeAxis[vi * 2]
+        axis[k * 2 + 1] = nodeAxis[vi * 2 + 1]
         stress[k] = vm[vi]
         k++
       }
@@ -171,7 +187,7 @@ export default function ShaftViewer3D({ mesh, length, twist = false }) {
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.15, side: THREE.DoubleSide })
     const meshObj = new THREE.Mesh(geo, mat)
     three.group.add(meshObj)
-    geomRef.current = { mesh: meshObj, base, disp, stress }
+    geomRef.current = { mesh: meshObj, base, disp, stress, axis }
     applyDeformation(tRef.current, exaggMulRef.current)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mesh, threeRef.current])
@@ -196,8 +212,13 @@ export default function ShaftViewer3D({ mesh, length, twist = false }) {
         // shaft into a cone. Rotate each node about the axis instead
         // (angle from its tangential displacement), then add the
         // remaining (radial + axial) displacement linearly.
+        // Only displacement RELATIVE to the section axis is torsion:
+        // bending/axial displacement is (near-)uniform across a section,
+        // so using total displacement makes the twist angle vary around
+        // the circumference and flings nodes off the shaft under combined
+        // loads. g.axis holds the section-mean displacement per corner.
         const tx = -by / r, ty = bx / r
-        const tang = dx * tx + dy * ty
+        const tang = (dx - g.axis[i * 2]) * tx + (dy - g.axis[i * 2 + 1]) * ty
         const theta = (tang * exagg * loadT) / r
         const cos = Math.cos(theta), sin = Math.sin(theta)
         const radialX = (dx - tang * tx) * exagg * loadT
