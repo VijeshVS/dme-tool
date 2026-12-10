@@ -24,6 +24,15 @@ html {
   animation: fade-up 0.7s ease-out both;
 }
 
+/* Indeterminate bar for the backend-wake loader (BackendLoader.jsx) */
+@keyframes loader-bar {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(310%); }
+}
+.animate-loader-bar {
+  animation: loader-bar 1.4s ease-in-out infinite;
+}
+
 body {
   background-color: #0a0e13;
   color: #e2e8f0;

@@ -1,15 +1,18 @@
+import { useState } from 'react'
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import LandingPage from './pages/LandingPage.jsx'
 import StudioPage from './pages/StudioPage.jsx'
 import ApplicationsGallery from './pages/ApplicationsGallery.jsx'
 import ApplicationDetail from './pages/ApplicationDetail.jsx'
+import BackendLoader from './components/BackendLoader.jsx'
+import { useBackendReady } from './hooks/useBackendReady.js'
 
 const navClass = ({ isActive }) =>
   `rounded-lg px-3.5 py-1.5 text-sm font-semibold transition ${
     isActive ? 'bg-accent text-black' : 'text-slate-300 hover:bg-panel2 hover:text-slate-50'
   }`
 
-export default function App() {
+function Shell() {
   return (
     <BrowserRouter>
       <div className="flex min-h-screen flex-col bg-ink text-slate-200">
@@ -43,4 +46,29 @@ export default function App() {
       </div>
     </BrowserRouter>
   )
+}
+
+/**
+ * Gate: the backend (Render free tier) sleeps when idle and takes 1-2 min to
+ * wake on the first request, so poll /api/health first and only render the
+ * app once it answers. "Continue anyway" (failed state) bypasses the gate.
+ */
+export default function App() {
+  const backend = useBackendReady()
+  const [bypassed, setBypassed] = useState(false)
+
+  if (backend.phase !== 'ready' && !bypassed) {
+    return (
+      <BackendLoader
+        phase={backend.phase}
+        elapsedMs={backend.elapsedMs}
+        attempt={backend.attempt}
+        error={backend.error}
+        onRetry={backend.retry}
+        onContinueAnyway={() => setBypassed(true)}
+      />
+    )
+  }
+
+  return <Shell />
 }
